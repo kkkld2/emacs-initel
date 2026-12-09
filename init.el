@@ -2,9 +2,15 @@
 (require 'package)
 (setq package-archives
       '(("gnu"    . "https://elpa.gnu.org/packages/")
-        ("nongnu" . "https://nongnu.org")
+        ("nongnu" . "https://elpa.nongnu.org/nongnu/")
         ("melpa"  . "https://melpa.org/packages/")))
 (package-initialize)
+
+;; 从桌面/终端启动时 Emacs 的 PATH 常常不含 ~/.local/bin（hermes、translator 都在那里），
+;; 补进去，否则 agent-shell 启动时会报 Executable "translator" not found
+(let ((local-bin (expand-file-name "~/.local/bin")))
+  (add-to-list 'exec-path local-bin)
+  (setenv "PATH" (concat local-bin ":" (getenv "PATH"))))
 
 ;; custom.el: 存放 Emacs customize 自动写入的内容，避免污染 init.el
 (setq custom-file (expand-file-name "custom.el" user-emacs-directory))
@@ -32,12 +38,13 @@
 (menu-bar-mode -1)             ; 关闭顶部文字菜单栏（File, Edit...）
 (when (fboundp 'scroll-bar-mode)
   (scroll-bar-mode -1))        ; 顺便关闭右侧滚动条，保持界面极简
+(global-visual-line-mode 1)    ;自动换行
+(setq ring-bell-function 'ignore) ;关闭蜂鸣
 ;; 2. 仅在代码文件中显示行号和高亮当前行（prog-mode 钩子）
 ;; 这样只对 C、Python、Shell 等代码生效，不会污染 Dired 文件树或终端 Buffer
 (add-hook 'prog-mode-hook
 		  (lambda ()
 			(display-line-numbers-mode 1)
-			(electric-pair-mode 1)
 			(hs-minor-mode 1))) ;C-c @ C-c 折叠 C-M-h 折叠全部 C-s 展开
 
 ;; 3. 开启全局语法高亮
@@ -46,6 +53,9 @@
 (show-paren-mode 1)            ;高亮匹配括号
 (delete-selection-mode 1)      ;选中文本直接输入替换
 
+;;字体大小 GUI
+(add-to-list 'default-frame-alist
+             '(font . "Sarasa Mono SC-14:weight=semibold"))
 
 ;; fido-mode: ido 风格的全场景补全（C-x b / C-x C-f / M-x 等通用选择）
 (fido-vertical-mode 1)                          ; 候选列表竖排显示，一眼看全
@@ -61,9 +71,9 @@
 ;;多光标
 (use-package multiple-cursors :ensure t)
 (global-set-key (kbd "C-c C-l") 'mc/edit-lines)
-(global-set-key (kbd "C-c C-j") 'mc/mark-next-like-this)
-(global-set-key (kbd "C-c C-k") 'mc/mark-previous-like-this)
-(global-set-key (kbd "C-c C-v") 'mc/mark-all-like-this)
+(global-set-key (kbd "C-c C-n") 'mc/mark-next-like-this)
+(global-set-key (kbd "C-c C-p") 'mc/mark-previous-like-this)
+(global-set-key (kbd "C-c C-a") 'mc/mark-all-like-this)
 
 ;;tabs 缩进设定
 (setq-default tab-width 4)
@@ -76,8 +86,19 @@
 ;;(setq base16-theme-256-color-source 'colors)
 (load-theme 'jbeans t)
 
-;;开屏 loadfile
-(find-file "~/Documents/my_notes/TODO.org")
+;;开屏
+
+(use-package dashboard
+  :ensure t
+  :init
+  (setq dashboard-projects-backend 'project-el)
+  (setq org-agenda-files '("/home/takuya/Documents/my_notes/TODO.org"))
+  :config
+  (setq dashboard-startup-banner "/home/takuya/Pictures/backgroud/tux.png")
+  (setq dashboard-items '((recents  . 5)
+						  (agenda   . 5)
+						  (projects . 5)))
+  (dashboard-setup-startup-hook))						
 
 ;; 注释变成斜体
 ;;(set-face-attribute 'font-lock-comment-face nil :slant 'italic)
